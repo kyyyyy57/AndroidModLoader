@@ -1,0 +1,29 @@
+name: Build HUD Fix
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile mod (ARMv7)
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p out
+          SRCS="sa_hudfix_mali.cpp $(ls mod/*.cpp 2>/dev/null || true)"
+          "$BIN/armv7a-linux-androideabi21-clang++" -shared -fPIC -std=c++17 -O2 \
+            -static-libstdc++ \
+            -I. -Iinclude -Imod \
+            $SRCS \
+            -o out/libSAHudFix.so \
+            -lGLESv2 -lEGL -llog -Wl,--no-undefined
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: libSAHudFix
+          path: out/libSAHudFix.so
