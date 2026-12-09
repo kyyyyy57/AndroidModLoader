@@ -1,0 +1,34 @@
+name: Build All Mods
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile mods (ARMv7)
+        run: |
+          NDK="${ANDROID_NDK_LATEST_HOME:-$ANDROID_NDK_HOME}"
+          BIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          mkdir -p out
+          EXTRA="$(ls mod/*.cpp 2>/dev/null || true)"
+          for f in sa_*.cpp; do
+            name="lib$(basename "$f" .cpp).so"
+            echo "== $f -> $name"
+            "$BIN/armv7a-linux-androideabi21-clang++" -shared -fPIC -std=c++17 -O2 \
+              -static-libstdc++ \
+              -I. -Iinclude -Imod \
+              "$f" $EXTRA \
+              -o "out/$name" \
+              -lGLESv2 -lEGL -llog -Wl,--no-undefined
+          done
+          ls -l out
+
+      - name: Upload result
+        uses: actions/upload-artifact@v4
+        with:
+          name: mods
+          path: out/*.so
