@@ -77,6 +77,6 @@ static EGLBoolean eglSwapBuffers_hook(EGLDisplay dpy, EGLSurface surf)
 ON_MOD_PRELOAD()
 {
     void* hEGL = aml->GetLibHandle("libEGL.so");
-    aml->Hook(aml->GetSym(hEGL, "eglSwapBuffers"),
+    aml->Hook((void*)aml->GetSym(hEGL, "eglSwapBuffers"),
               (void*)eglSwapBuffers_hook, (void**)&eglSwapBuffers_orig);
 }
